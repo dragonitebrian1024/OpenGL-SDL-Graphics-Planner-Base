@@ -16,7 +16,6 @@ bool Text::TextInit(GLuint Shader){
         return false;
     }
 
-    FT_Face face;
     if (FT_New_Face(ft, "small_pixel.ttf", 0, &face))
     {
         std::cout << "ERROR::FREETYPE: Failed to load font" << std::endl;  
@@ -82,7 +81,7 @@ bool Text::TextInit(GLuint Shader){
     return true;
 }
 
-void Text::TextRender(GLuint &Shader, std::string text, float x, float y, float scaleX,float scaleY, glm::vec3 color){
+void Text::TextRender(GLuint &Shader, std::string text, float x, float y, float Textwidth,float Textheight, glm::vec3 color){
     // activate corresponding render state	
     glUseProgram(Shader);
     glUniform3f(glGetUniformLocation(Shader, "textColor"), color.x, color.y, color.z);
@@ -95,11 +94,11 @@ void Text::TextRender(GLuint &Shader, std::string text, float x, float y, float 
     {
         Character ch = Characters[*c];
 
-        float xpos = x + ch.Bearing.x * scaleX;
-        float ypos = y - (ch.Size.y - ch.Bearing.y) * scaleY;
+        float xpos = x + ch.Bearing.x * Textwidth / 36 / (text.length() - 1);
+        float ypos = y - (ch.Size.y - ch.Bearing.y) * Textheight / 36;
 
-        float w = ch.Size.x * scaleX;
-        float h = ch.Size.y * scaleY;
+        float w = ch.Size.x * Textwidth / 36 / (text.length() - 1);
+        float h = ch.Size.y * Textheight / 36;
         // update VBO for each character
         float vertices[6][4] = {
             { xpos,     ypos + h,   0.0f, 0.0f },            
@@ -119,7 +118,58 @@ void Text::TextRender(GLuint &Shader, std::string text, float x, float y, float 
         // render quad
         glDrawArrays(GL_TRIANGLES, 0, 6);
         // now advance cursors for next glyph (note that advance is number of 1/64 pixels)
-        x += (ch.Advance >> 6) * scaleX; // bitshift by 6 to get value in pixels (2^6 = 64)
+        x += (ch.Advance >> 6) * Textwidth / 36 / (text.length() - 1); // bitshift by 6 to get value in pixels (2^6 = 64)
+    }
+    glBindVertexArray(0);
+    glBindTexture(GL_TEXTURE_2D, 0);
+}
+
+void Text::TextRenderMultiline(GLuint &Shader, std::string text, float x, float y,float BoxW,float BoxH, float Textwidth,float Textheight,float RowMargin, glm::vec3 color){
+     // activate corresponding render state	
+    glUseProgram(Shader);
+    glUniform3f(glGetUniformLocation(Shader, "textColor"), color.x, color.y, color.z);
+    glActiveTexture(GL_TEXTURE0);
+    glBindVertexArray(VAO);
+
+    // iterate through all characters
+    std::string::const_iterator c;
+    float MultiLineX = x;
+    float OriginalX = x;
+    for (c = text.begin(); c != text.end(); c++)
+    {
+        Character ch = Characters[*c];
+        
+        float xpos = x + ch.Bearing.x * Textwidth / 36 / (text.length() - 1);
+        float ypos = y - (ch.Size.y - ch.Bearing.y) * Textheight / 36;
+
+        float w = ch.Size.x * Textwidth / 36 / (text.length() - 1);
+        float h = ch.Size.y * Textheight / 36;
+        // update VBO for each character
+        float vertices[6][4] = {
+            { xpos,     ypos + h,   0.0f, 0.0f },            
+            { xpos,     ypos,       0.0f, 1.0f },
+            { xpos + w, ypos,       1.0f, 1.0f },
+
+            { xpos,     ypos + h,   0.0f, 0.0f },
+            { xpos + w, ypos,       1.0f, 1.0f },
+            { xpos + w, ypos + h,   1.0f, 0.0f }           
+        };
+        // render glyph texture over quad
+        glBindTexture(GL_TEXTURE_2D, ch.TextureID);
+        // update content of VBO memory
+        glBindBuffer(GL_ARRAY_BUFFER, VBO);
+        glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(vertices), vertices); 
+        glBindBuffer(GL_ARRAY_BUFFER, 0);
+        // render quad
+        glDrawArrays(GL_TRIANGLES, 0, 6);
+        // now advance cursors for next glyph (note that advance is number of 1/64 pixels)
+        x += (ch.Advance >> 6) * Textwidth / 36 / (text.length() - 1); // bitshift by 6 to get value in pixels (2^6 = 64)
+        MultiLineX += (ch.Advance >> 6) * Textwidth / 36 / (text.length() - 1) + ch.Bearing.x * Textwidth / 36 / (text.length() - 1);
+        if(MultiLineX >= OriginalX + BoxW){
+            MultiLineX = OriginalX;
+            x = OriginalX;
+            y -= RowMargin + face->glyph->bitmap.rows * Textheight / 36;
+        }
     }
     glBindVertexArray(0);
     glBindTexture(GL_TEXTURE_2D, 0);

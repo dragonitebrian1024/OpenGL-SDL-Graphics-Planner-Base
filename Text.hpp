@@ -19,8 +19,10 @@ class Text{
         std::map<char, Character> Characters;
         GLuint VAO;
         GLuint VBO;
+        FT_Face face;
+        void TextRenderMultiline(GLuint &Shader, std::string text, float x, float y,float BoxW,float BoxH, float Textwidth,float Textheight,float RowMargin, glm::vec3 color);
         //User must provide the Shader themselves
-        void TextRender(GLuint &Shader, std::string text, float x, float y, float scaleX,float scaleY, glm::vec3 color);
+        void TextRender(GLuint &Shader, std::string text, float x, float y, float Textwidth,float Textheight, glm::vec3 color);
 };
 #endif
 

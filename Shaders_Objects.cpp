@@ -5,7 +5,7 @@ ShaderManager::ShaderManager(){
 }
 ShaderManager::~ShaderManager(){
     for(int x = 0;x < ShaderPrograms.size();x++){
-        glDeleteProgram(ShaderPrograms.at(x));
+        glDeleteProgram(ShaderPrograms[x]);
     }
 }
 
@@ -135,7 +135,7 @@ void ShaderManager::printShaderLog( GLuint shader )
 VerticesIndicesObject::VerticesIndicesObject(){
 
 }
-void VerticesIndicesObject::VerticesIndicesObjectInitMulti(int Instances,std::vector<std::vector<float>> vertices,std::vector<std::vector<int>> indices,std::vector<GLuint> DrawingSetting,std::vector<std::vector<int>> NumberofElementsperVertex,std::vector<int> locationsCount,std::vector<std::vector<int>> ArrayPositionofLocations,std::vector<std::string> VAOName){
+void VerticesIndicesObject::VerticesIndicesObjectInitMultiVAO(int Instances,std::vector<std::vector<float>> vertices,std::vector<std::vector<int>> indices,std::vector<GLuint> DrawingSetting,std::vector<std::vector<int>> NumberofElementsperVertex,std::vector<int> locationsCount,std::vector<std::vector<int>> ArrayPositionofLocations,std::vector<std::string> VAOName){
     VAO.resize(VAO.size() + Instances);
     VBO.resize(VBO.size() + Instances);
     EBO.resize(EBO.size() + Instances);
@@ -172,14 +172,17 @@ void VerticesIndicesObject::VerticesIndicesObjectInit(std::vector<float> vertice
     VBO.push_back(vbo);
     EBO.push_back(ebo);
     VAONames[VAOName] = VAO.size() - 1; 
+    std::cout << "Zuruck" << std::endl;
 
     glBindVertexArray(VAO.back()); 
     glBindBuffer(GL_ARRAY_BUFFER, VBO.back());
     glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(float), vertices.data(), DrawingSetting);
+    std::cout << "Tag" << std::endl;
 
     //add ebo
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,EBO.back());
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size() * sizeof(int), indices.data(), DrawingSetting);
+    std::cout << "Obamna" << std::endl;
 
     //I need to add customization
     int Offset = 0;
@@ -187,12 +190,17 @@ void VerticesIndicesObject::VerticesIndicesObjectInit(std::vector<float> vertice
         std::cerr << "locationsCount out of bounds!" << std::endl;
         return;
     }
+    int TotalNumberofElementsperVertex = 0;
+    for(int f : NumberofElementsperVertex){
+        TotalNumberofElementsperVertex += f;
+    }
+    std::cout << "Come face to face" << std::endl;
     for(int x = 0; x < locationsCount; x++){
-        glVertexAttribPointer(x, ArrayPositionofLocations[x], GL_FLOAT, GL_FALSE, NumberofElementsperVertex[x] * sizeof(float), (void*)Offset);
+        glVertexAttribPointer(x, ArrayPositionofLocations[x], GL_FLOAT, GL_FALSE, TotalNumberofElementsperVertex * sizeof(float), (void*)(Offset * sizeof(float)));
         glEnableVertexAttribArray(x);
         Offset += NumberofElementsperVertex[x];
     }
-
+    std::cout << "Filling the darkness" << std::endl;
     glBindVertexArray(0);
 }
 

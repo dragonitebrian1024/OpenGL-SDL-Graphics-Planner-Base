@@ -2,7 +2,19 @@
 
 #ifndef COLLISION_HPP
 #define COLLISION_HPP
-struct Vec2 { float x, y; };
+struct Vec2 { float x, y; 
+    // Overload + operator
+    Vec2 operator+(const Vec2& other) const {
+        return Vec2{x + other.x, y + other.y};
+    }
+
+    // Overload += for in-place addition
+    Vec2& operator+=(const Vec2& other) {
+        x += other.x;
+        y += other.y;
+        return *this;
+    }
+};
 
 inline bool overlapOnAxis(const std::vector<Vec2>& polyA, 
                    const std::vector<Vec2>& polyB, 
